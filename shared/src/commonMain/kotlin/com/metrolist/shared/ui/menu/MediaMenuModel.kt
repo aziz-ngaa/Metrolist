@@ -260,16 +260,45 @@ fun songMediaMenuModel(
         )
 
     val primaryActions =
-        leadingPrimaryActions +
-            songPrimaryActions(
-                playbackEnabled = !song.isUnavailable,
-                onDismiss = onDismiss,
-                isGuest = isGuest,
-                onStartRadio = onStartRadio,
-                onAddToPlaylist = onAddToPlaylist,
-                onShare = onShare,
-                onAltShare = onAltShare,
-            ) + trailingPrimaryActions
+        if (isPlayerMenu) {
+            listOfNotNull(
+                onPlayNext?.takeUnless { isGuest }?.let {
+                    action(
+                        MetrolistIcons.AutoMirrored.Filled.PlaylistPlay,
+                        stringResource(Res.string.play_next),
+                        onDismiss,
+                        it,
+                    ).copy(enabled = !song.isUnavailable)
+                },
+                onAddToPlaylist?.let {
+                    PlayerMenuAction(
+                        MetrolistIcons.AutoMirrored.Outlined.PlaylistAdd,
+                        stringResource(Res.string.add_to_playlist),
+                        onClick = it,
+                    )
+                },
+                onShare?.let {
+                    action(
+                        MetrolistIcons.Outlined.Share,
+                        stringResource(Res.string.share),
+                        onDismiss,
+                        it,
+                        onLongClick = onAltShare,
+                    )
+                },
+            )
+        } else {
+            leadingPrimaryActions +
+                songPrimaryActions(
+                    playbackEnabled = !song.isUnavailable,
+                    onDismiss = onDismiss,
+                    isGuest = isGuest,
+                    onStartRadio = onStartRadio,
+                    onAddToPlaylist = onAddToPlaylist,
+                    onShare = onShare,
+                    onAltShare = onAltShare,
+                ) + trailingPrimaryActions
+        }
 
     val detailsAction =
         onShowDetails?.let {
@@ -280,66 +309,100 @@ fun songMediaMenuModel(
             )
         }
     val actionGroups =
-        songMenuActionGroups(
-            isPlayerMenu = isPlayerMenu,
-            queue =
-                if (isGuest) {
-                    listOfNotNull(
-                        onSuggestToHost?.let {
-                            suggestToHostMenuAction(onDismiss, it)
-                        },
-                    )
-                } else {
-                    queueActions(onDismiss, onPlayNext, onAddToQueue)
-                }.map { it.copy(enabled = it.enabled && !song.isUnavailable) },
-            removal =
+        if (isPlayerMenu) {
+            listOf(
                 listOfNotNull(
-                    onMoveUp?.let {
-                        action(MetrolistIcons.Default.ChevronLeft, moveUpLabel, onDismiss, it)
-                    },
-                    onMoveDown?.let {
-                        action(MetrolistIcons.Default.ChevronRight, moveDownLabel, onDismiss, it)
-                    },
-                    onRemove?.let {
+                    onStartRadio?.takeUnless { isGuest }?.let {
                         action(
-                            MetrolistIcons.Outlined.Delete,
-                            removeLabel ?: removeFromPlaylistLabel,
+                            MetrolistIcons.Outlined.Sensors,
+                            stringResource(Res.string.start_radio),
                             onDismiss,
                             it,
-                        )
+                        ).copy(enabled = !song.isUnavailable)
                     },
-                ),
-            library =
-                listOfNotNull(
-                    download.takeIf { isPlayerMenu },
-                    pinAction(isPinned, onDismiss, onTogglePin),
-                    libraryAction,
-                    hideAction(onDismiss, onHideFromLibrary),
-                    dislikeMenuAction(isDisliked, onDismiss, onDislike),
-                    blockArtistMenuAction(onDismiss, onBlockArtist),
-                    download.takeUnless { isPlayerMenu },
-                    deleteUploadAction,
-                    onEdit?.let {
-                        PlayerMenuAction(
-                            MetrolistIcons.Outlined.Edit,
-                            editLabel,
-                            editDesc,
-                            onClick = it,
-                        )
+                    if (isGuest) {
+                        onSuggestToHost?.let { suggestToHostMenuAction(onDismiss, it) }
+                    } else {
+                        onAddToQueue?.let {
+                            action(
+                                MetrolistIcons.AutoMirrored.Outlined.QueueMusic,
+                                stringResource(Res.string.add_to_queue),
+                                onDismiss,
+                                it,
+                            ).copy(enabled = !song.isUnavailable)
+                        }
                     },
-                ),
-            navigation =
-                buildList {
-                    artistAction?.let(::add)
+                    download,
                     albumNavigationMenuAction(
                         onDismiss,
                         onGoToAlbum.takeIf { navigation.albumId != null },
                         isPodcast = song.podcastId != null,
-                    )?.let(::add)
-                    if (isPlayerMenu) detailsAction?.let(::add)
-                },
-            additional = listOfNotNull(detailsAction.takeUnless { isPlayerMenu }) + additionalActions,
-        )
+                    ),
+                    artistAction,
+                    detailsAction,
+                ),
+                additionalActions,
+            )
+        } else {
+            songMenuActionGroups(
+                isPlayerMenu = false,
+                queue =
+                    if (isGuest) {
+                        listOfNotNull(
+                            onSuggestToHost?.let {
+                                suggestToHostMenuAction(onDismiss, it)
+                            },
+                        )
+                    } else {
+                        queueActions(onDismiss, onPlayNext, onAddToQueue)
+                    }.map { it.copy(enabled = it.enabled && !song.isUnavailable) },
+                removal =
+                    listOfNotNull(
+                        onMoveUp?.let {
+                            action(MetrolistIcons.Default.ChevronLeft, moveUpLabel, onDismiss, it)
+                        },
+                        onMoveDown?.let {
+                            action(MetrolistIcons.Default.ChevronRight, moveDownLabel, onDismiss, it)
+                        },
+                        onRemove?.let {
+                            action(
+                                MetrolistIcons.Outlined.Delete,
+                                removeLabel ?: removeFromPlaylistLabel,
+                                onDismiss,
+                                it,
+                            )
+                        },
+                    ),
+                library =
+                    listOfNotNull(
+                        pinAction(isPinned, onDismiss, onTogglePin),
+                        libraryAction,
+                        hideAction(onDismiss, onHideFromLibrary),
+                        dislikeMenuAction(isDisliked, onDismiss, onDislike),
+                        blockArtistMenuAction(onDismiss, onBlockArtist),
+                        download,
+                        deleteUploadAction,
+                        onEdit?.let {
+                            PlayerMenuAction(
+                                MetrolistIcons.Outlined.Edit,
+                                editLabel,
+                                editDesc,
+                                onClick = it,
+                            )
+                        },
+                    ),
+                navigation =
+                    buildList {
+                        artistAction?.let(::add)
+                        albumNavigationMenuAction(
+                            onDismiss,
+                            onGoToAlbum.takeIf { navigation.albumId != null },
+                            isPodcast = song.podcastId != null,
+                        )?.let(::add)
+                    },
+                additional = listOfNotNull(detailsAction) + additionalActions,
+            )
+        }
 
     return MediaMenuModel(
         title = song.title,

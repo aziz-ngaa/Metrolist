@@ -138,7 +138,7 @@ fun ExpressiveMediaMenuHeader(
                 modifier =
                     Modifier
                         .size(64.dp)
-                        .clip(RoundedCornerShape(16.dp))
+                        .clip(RoundedCornerShape(12.dp))
                         .background(MaterialTheme.colorScheme.secondaryContainer),
                 contentAlignment = Alignment.Center,
             ) {
@@ -230,8 +230,8 @@ fun ExpressiveMediaMenuHeader(
                         action.isPrimary -> {
                             FilledIconButton(
                                 onClick = action.onClick,
-                                modifier = Modifier.size(56.dp).tvFocusHighlight(RoundedCornerShape(16.dp)),
-                                shapes = IconButtonDefaults.shapes(shape = RoundedCornerShape(16.dp)),
+                                modifier = Modifier.size(56.dp).tvFocusHighlight(RoundedCornerShape(12.dp)),
+                                shapes = IconButtonDefaults.shapes(shape = RoundedCornerShape(12.dp)),
                             ) {
                                 if (action.isLoading) {
                                     ContainedLoadingIndicator(Modifier.size(32.dp), label = action.contentDescription)
@@ -248,8 +248,8 @@ fun ExpressiveMediaMenuHeader(
                         else -> {
                             FilledTonalIconButton(
                                 onClick = action.onClick,
-                                modifier = Modifier.size(56.dp).tvFocusHighlight(RoundedCornerShape(16.dp)),
-                                shapes = IconButtonDefaults.shapes(shape = RoundedCornerShape(16.dp)),
+                                modifier = Modifier.size(56.dp).tvFocusHighlight(RoundedCornerShape(12.dp)),
+                                shapes = IconButtonDefaults.shapes(shape = RoundedCornerShape(12.dp)),
                             ) {
                                 if (action.isLoading) {
                                     ContainedLoadingIndicator(Modifier.size(28.dp), label = action.contentDescription)
