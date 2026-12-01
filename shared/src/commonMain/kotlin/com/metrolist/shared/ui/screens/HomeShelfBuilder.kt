@@ -441,18 +441,18 @@ object HomeShelfBuilder {
                 )
             }
         }.sortedBy { shelf ->
-            if (shelf.key == "speed_dial") {
-                -1
-            } else if (shelf.style == HomeShelfStyle.MOOD_AND_GENRES) {
-                sourceSections.size + 1
-            } else {
-                sourceFor(shelf)?.let { source ->
-                    sourceSections
-                        .indexOfFirst {
-                            it.title == source.title && it.browseId == source.browseId && it.params == source.params &&
-                                it.subtitle == source.subtitle
-                        }.takeIf { it >= 0 }
-                } ?: sourceSections.size
+            when {
+                shelf.key == "quick_picks" -> -2
+                shelf.key == "speed_dial" -> -1
+                shelf.style == HomeShelfStyle.MOOD_AND_GENRES -> sourceSections.size + 1
+                else ->
+                    sourceFor(shelf)?.let { source ->
+                        sourceSections
+                            .indexOfFirst {
+                                it.title == source.title && it.browseId == source.browseId && it.params == source.params &&
+                                    it.subtitle == source.subtitle
+                            }.takeIf { it >= 0 }
+                    } ?: sourceSections.size
             }
         }.filterRenderable(pageWidth)
             .filter { isVisible(it.visibilityKey, it.title, it.legacyVisibilityKey) } +

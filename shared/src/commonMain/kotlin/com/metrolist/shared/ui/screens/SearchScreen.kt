@@ -277,64 +277,101 @@ fun SearchBar(
         if (!isWide && !isTv) {
             val searchBarColors =
                 SearchBarDefaults.colors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    containerColor = Color(0xFF212121),
                 )
-            Surface(
-                shape = SearchBarDefaults.inputFieldShape,
-                content = {
-                    SearchBarDefaults.InputField(
-                        textFieldState = textFieldState,
-                        searchBarState = searchBarState,
-                        onSearch = submitSearch,
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .focusRequester(focusRequester),
-                        placeholder = { Text(text = placeholder, maxLines = 1, overflow = TextOverflow.Clip) },
-                        leadingIcon = {
-                            if (isQuerySubmitted) {
-                                IconButton(onClick = onBack, modifier = Modifier.size(48.dp), shapes = IconButtonDefaults.shapes()) {
-                                    Icon(
-                                        imageVector = MetrolistIcons.AutoMirrored.Filled.ArrowBack,
-                                        contentDescription = backLabel,
-                                        modifier = Modifier.size(24.dp),
-                                    )
-                                }
-                            } else {
-                                Icon(
-                                    imageVector = MetrolistIcons.Default.Search,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(24.dp),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    content = {
+                        SearchBarDefaults.InputField(
+                            textFieldState = textFieldState,
+                            searchBarState = searchBarState,
+                            onSearch = submitSearch,
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .focusRequester(focusRequester),
+                            placeholder = {
+                                Text(
+                                    text = placeholder,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    color = Color(0xFFAAAAAA),
                                 )
-                            }
-                        },
-                        trailingIcon = {
-                            if (query.isNotEmpty()) {
-                                IconButton(onClick = onClear, modifier = Modifier.size(48.dp), shapes = IconButtonDefaults.shapes()) {
-                                    Icon(imageVector = MetrolistIcons.Default.Clear, contentDescription = clearLabel)
-                                }
-                            } else if (onMicrophoneClick != null) {
+                            },
+                            leadingIcon = {
                                 IconButton(
-                                    onClick = onMicrophoneClick,
-                                    modifier = Modifier.size(48.dp),
+                                    onClick = onBack,
+                                    modifier = Modifier.size(44.dp),
                                     shapes = IconButtonDefaults.shapes(),
                                 ) {
                                     Icon(
-                                        imageVector = MetrolistIcons.Rounded.Mic,
-                                        contentDescription = microphoneContentDescription,
-                                        modifier = Modifier.size(24.dp),
+                                        imageVector = MetrolistIcons.AutoMirrored.Filled.ArrowBack,
+                                        contentDescription = backLabel,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(22.dp),
                                     )
                                 }
-                            }
-                        },
-                        colors = searchBarColors.inputFieldColors,
-                    )
-                },
-                modifier = Modifier.fillMaxWidth(),
-                color = searchBarColors.containerColor,
-                tonalElevation = 0.dp,
-                shadowElevation = 0.dp,
-            )
+                            },
+                            trailingIcon = {
+                                if (query.isNotEmpty()) {
+                                    IconButton(
+                                        onClick = onClear,
+                                        modifier = Modifier.size(44.dp),
+                                        shapes = IconButtonDefaults.shapes(),
+                                    ) {
+                                        Icon(
+                                            imageVector = MetrolistIcons.Default.Clear,
+                                            contentDescription = clearLabel,
+                                            tint = Color.White,
+                                        )
+                                    }
+                                } else if (onMicrophoneClick != null) {
+                                    IconButton(
+                                        onClick = onMicrophoneClick,
+                                        modifier = Modifier.size(44.dp),
+                                        shapes = IconButtonDefaults.shapes(),
+                                    ) {
+                                        Icon(
+                                            imageVector = MetrolistIcons.Rounded.Mic,
+                                            contentDescription = microphoneContentDescription,
+                                            tint = Color.White,
+                                            modifier = Modifier.size(22.dp),
+                                        )
+                                    }
+                                }
+                            },
+                            colors = searchBarColors.inputFieldColors,
+                        )
+                    },
+                    modifier = Modifier.weight(1f),
+                    color = searchBarColors.containerColor,
+                    tonalElevation = 0.dp,
+                    shadowElevation = 0.dp,
+                )
+
+                if (onMicrophoneClick != null) {
+                    Surface(
+                        onClick = onMicrophoneClick,
+                        shape = CircleShape,
+                        color = Color(0xFF212121),
+                        modifier = Modifier.size(48.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = MetrolistIcons.Outlined.Sensors,
+                                contentDescription = microphoneContentDescription,
+                                tint = Color.White,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                    }
+                }
+            }
         } else {
             val barHeight = if (isTv) 48.dp else 40.dp
             val iconSize = 18.dp

@@ -499,7 +499,7 @@ private fun SearchEmptyState(
                                     modifier =
                                         Modifier
                                             .fillMaxWidth()
-                                            .heightIn(min = 60.dp)
+                                            .heightIn(min = 48.dp)
                                             .clip(RoundedCornerShape(ComponentShapes.SearchItemCornerRadius))
                                             .combinedClickable(
                                                 onClick = { onHistoryItemClick(historyItem) },
@@ -571,8 +571,8 @@ private fun RecentSectionTitle(
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.headlineMediumEmphasized,
-            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f),
         )
         if (clearing) {
@@ -627,7 +627,7 @@ private fun RecentSearchItemCard(
     onLongClick: () -> Unit,
     isWide: Boolean = false,
 ) {
-    val cardSize = if (isWide) 180.dp else 130.dp
+    val cardSize = if (isWide) 180.dp else 88.dp
     val inset = gridCellInset()
     Column(
         modifier =
