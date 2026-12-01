@@ -232,6 +232,7 @@ import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.NavigationBackHandler
 import com.metrolist.shared.ui.navigation.blockInput
+import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.theme.ComponentShapes
 import com.metrolist.shared.ui.utils.supportsNativeBlur
 import com.metrolist.shared.utils.Logger
@@ -665,7 +666,7 @@ fun PlayerScreen(
         Settings.shared.animatedCoverResolution,
     ) { canvasLayers.failed = emptySet() }
     LaunchedEffect(currentSong?.musicVideoCanvas) { canvasLayers.failed = emptySet() }
-    val currentCanvasLayer =
+    val currentCanvasLayer: CanvasLayer? =
         remember(
             currentSong,
             platform,
