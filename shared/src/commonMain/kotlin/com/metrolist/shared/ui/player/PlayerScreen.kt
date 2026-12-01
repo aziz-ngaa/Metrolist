@@ -681,7 +681,7 @@ fun PlayerScreen(
             prefersTallCover,
         ) { null }
     val canRenderCanvasThumbnail =
-        false && currentCanvasLayer != null && currentCanvasLayer.source != CanvasContentSource.APPLE_MUSIC
+        false
     val isArtworkCover = currentCanvasLayer?.source == CanvasContentSource.APPLE_MUSIC
     val renderAnimatedCover = artworkAllowedOnNetwork && canvasLayers.shouldRender(currentCanvasLayer, playerContentState)
     val artworkOverlayContent by rememberUpdatedState<@Composable (Modifier) -> Unit> { artworkModifier ->
