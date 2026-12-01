@@ -88,7 +88,6 @@ abstract class GenerateAndroidStringsTask : DefaultTask() {
 
         fun escapeAndroidText(node: Node) {
             if (node.nodeType == Node.TEXT_NODE || node.nodeType == Node.CDATA_SECTION_NODE) {
-                // Android resources drop bare quotes; the shared catalogs store plain ' and " for Compose.
                 node.nodeValue = node.nodeValue.replace("'", "\\u0027").replace("\"", "\\u0022")
             }
             for (index in 0 until node.childNodes.length) {
@@ -138,8 +137,6 @@ abstract class VerifyComposeResourcesTask : DefaultTask() {
     }
 }
 
-// navigation3-ui 1.3.0-alpha05 drops z-indices of settled scenes that AnimatedContent can still build
-// transitions for, so NavDisplay's zIndices[key] throws NoSuchElementException. A missing z-index reads as 0.
 abstract class NavDisplayZIndexFallback : AsmClassVisitorFactory<InstrumentationParameters.None> {
     override fun createClassVisitor(
         classContext: ClassContext,
@@ -240,7 +237,7 @@ sentry {
     autoInstallation {
         enabled.set(false)
     }
-    ignoredBuildTypes.set(setOf("debug", "benchmark", "izzy"))
+    ignoredBuildTypes.set(setOf("debug", "release", "benchmark", "izzy"))
     tracingInstrumentation.enabled.set(false)
     org.set("metrolistgroup")
     projectName.set("metrolist-kmp")
@@ -261,7 +258,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.metrolist.music"
+        applicationId = "com.narcyfy.music"
         minSdk = 24
         targetSdk = 37
         versionCode = 155
@@ -270,8 +267,8 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
 
-        buildConfigField("Long", "DISCORD_APP_ID", "1447278780795064401L")
-        buildConfigField("Boolean", "UPDATER_ENABLED", "true")
+        buildConfigField("Long", "DISCORD_APP_ID", "0L")
+        buildConfigField("Boolean", "UPDATER_ENABLED", "false")
         buildConfigField("String", "BUNDLED_LANGUAGE_TAGS", "\"${bundledLanguageTags.joinToString(",")}\"")
     }
 
@@ -302,7 +299,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             ndk.debugSymbolLevel = "FULL"
-            manifestPlaceholders["appLabel"] = "Metrolist"
+            manifestPlaceholders["appLabel"] = "Narcyfy"
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -317,7 +314,6 @@ android {
             isProfileable = true
             matchingFallbacks += "release"
         }
-        // IzzyOnDroid ships updates itself and must not carry Sentry or Lyprio credentials.
         create("izzy") {
             initWith(getByName("release"))
             buildConfigField("Boolean", "UPDATER_ENABLED", "false")
@@ -325,7 +321,7 @@ android {
         }
         debug {
             applicationIdSuffix = ".debug"
-            manifestPlaceholders["appLabel"] = "Metrolist KMP Debug"
+            manifestPlaceholders["appLabel"] = "Narcyfy Debug"
         }
     }
 
@@ -353,7 +349,6 @@ android {
             kotlin.directories += "src/release/kotlin"
             manifest.srcFile("src/benchmark/AndroidManifest.xml")
         }
-        // The debug source set holds the no-op Sentry reporters.
         getByName("izzy").kotlin.directories += "src/debug/kotlin"
     }
 
@@ -383,9 +378,7 @@ android {
 
     lint {
         baseline = file("lint-baseline.xml")
-        // Test sources are not shipped; analyzing them doubled lint time in CI.
         ignoreTestSources = true
-        // Android lint cannot resolve Compose Multiplatform variants or generated resource accessors from :shared.
         disable += "MissingTranslation"
         disable += "MissingQuantity"
         disable += "PluralsCandidate"
@@ -432,7 +425,6 @@ listOf("debug", "release", "benchmark", "izzy").forEach { variant ->
     }
 }
 
-// BuildType.initWith does not inherit variant-specific dependencies.
 configurations["benchmarkImplementation"].extendsFrom(configurations["releaseImplementation"])
 
 configurations
