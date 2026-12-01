@@ -37,7 +37,7 @@ import com.metrolist.shared.utils.artworkColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-val DefaultThemeColor = Color(0xFF6750A4)
+val DefaultThemeColor = Color(0xFFFF0033)
 
 // Official material-color-utilities Score fallback (Google Blue), used when the artwork has no usable colour.
 val ArtworkFallbackSeedColor = Color(0xFF4285F4)
@@ -92,8 +92,8 @@ fun MetrolistTheme(
 
     val colorScheme =
         remember(baseColorScheme, pureBlack, darkTheme) {
-            if (darkTheme && pureBlack) {
-                baseColorScheme.pureBlack()
+            if (darkTheme) {
+                baseColorScheme.ytMusicDark(pureBlack = pureBlack)
             } else {
                 baseColorScheme
             }
@@ -162,19 +162,34 @@ private fun generatedColorScheme(
         specVersion = ColorSpec.SpecVersion.SPEC_2025,
     )
 
-fun ColorScheme.pureBlack() =
+fun ColorScheme.ytMusicDark(pureBlack: Boolean = true) =
     copy(
-        surface = Color.Black,
-        background = Color.Black,
-        surfaceDim = Color.Black,
-        surfaceBright = Color.Black,
-        surfaceContainerLowest = Color.Black,
-        surfaceContainerLow = Color.Black,
-        surfaceContainer = Color.Black,
-        surfaceContainerHigh = Color.Black,
-        surfaceContainerHighest = Color.Black,
-        surfaceVariant = Color.Black,
+        primary = Color.White,
+        onPrimary = Color(0xFF0F0F0F),
+        primaryContainer = Color(0xFF282828),
+        onPrimaryContainer = Color.White,
+        secondary = Color(0xFFAAAAAA),
+        onSecondary = Color(0xFF0F0F0F),
+        secondaryContainer = Color(0xFF272727),
+        onSecondaryContainer = Color.White,
+        surface = if (pureBlack) Color.Black else Color(0xFF030303),
+        background = if (pureBlack) Color.Black else Color(0xFF030303),
+        onSurface = Color.White,
+        onBackground = Color.White,
+        onSurfaceVariant = Color(0xFFAAAAAA),
+        surfaceDim = if (pureBlack) Color.Black else Color(0xFF030303),
+        surfaceBright = Color(0xFF282828),
+        surfaceContainerLowest = if (pureBlack) Color.Black else Color(0xFF030303),
+        surfaceContainerLow = Color(0xFF121212),
+        surfaceContainer = Color(0xFF1D1D1D),
+        surfaceContainerHigh = Color(0xFF282828),
+        surfaceContainerHighest = Color(0xFF333333),
+        surfaceVariant = Color(0xFF212121),
+        outline = Color(0xFF3E3E3E),
+        outlineVariant = Color(0xFF2A2A2A),
     )
+
+fun ColorScheme.pureBlack() = ytMusicDark(pureBlack = true)
 
 expect class ThemeColorExtractor() {
     fun extractSeedColor(image: Any): Color
