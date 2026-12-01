@@ -47,6 +47,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.Surface
+import com.metrolist.shared.generated.resources.action_download
+import com.metrolist.shared.generated.resources.start_radio
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -2091,3 +2096,211 @@ internal fun vintagePlayerControlsText() =
         pause = stringResource(Res.string.pause),
         next = stringResource(Res.string.next),
     )
+
+
+@Composable
+internal fun YtMusicActionPillBar(
+    isLiked: Boolean,
+    onLikeClick: () -> Unit,
+    onStartMixClick: () -> Unit,
+    isLyricsVisible: Boolean,
+    onLyricsClick: () -> Unit,
+    isDownloaded: Boolean,
+    onDownloadClick: () -> Unit,
+    onShareClick: () -> Unit,
+    onMoreClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    isListenTogetherGuest: Boolean = false,
+) {
+    val pillHeight = 36.dp
+    val pillShape = CircleShape
+    val containerColor = Color.White.copy(alpha = 0.12f)
+    val activeContainerColor = Color.White
+    val contentColor = Color.White
+    val activeContentColor = Color(0xFF0F0F0F)
+    val borderStroke = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f))
+
+    LazyRow(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        contentPadding = PaddingValues(horizontal = 2.dp),
+    ) {
+        // 1. Heart Favorite / Like Pill (replaces Thumbs Up / Thumbs Down)
+        item(key = "pill_like") {
+            Surface(
+                onClick = onLikeClick,
+                shape = pillShape,
+                color = if (isLiked) activeContainerColor else containerColor,
+                contentColor = if (isLiked) activeContentColor else contentColor,
+                border = if (isLiked) null else borderStroke,
+                modifier = Modifier.height(pillHeight),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(
+                        imageVector = if (isLiked) MetrolistIcons.Filled.Favorite else MetrolistIcons.Outlined.FavoriteBorder,
+                        contentDescription = stringResource(if (isLiked) Res.string.unlike else Res.string.action_like),
+                        modifier = Modifier.size(18.dp),
+                        tint = if (isLiked) Color(0xFFFF0033) else contentColor,
+                    )
+                    Text(
+                        text = stringResource(if (isLiked) Res.string.unlike else Res.string.action_like),
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+
+        // 2. Start Mix Pill (starts radio mix from current song)
+        if (!isListenTogetherGuest) {
+            item(key = "pill_mix") {
+                Surface(
+                    onClick = onStartMixClick,
+                    shape = pillShape,
+                    color = containerColor,
+                    contentColor = contentColor,
+                    border = borderStroke,
+                    modifier = Modifier.height(pillHeight),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(
+                            imageVector = MetrolistIcons.Outlined.Sensors,
+                            contentDescription = stringResource(Res.string.start_radio),
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = stringResource(Res.string.start_radio),
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+
+        // 3. Lyrics Pill
+        item(key = "pill_lyrics") {
+            Surface(
+                onClick = onLyricsClick,
+                shape = pillShape,
+                color = if (isLyricsVisible) activeContainerColor else containerColor,
+                contentColor = if (isLyricsVisible) activeContentColor else contentColor,
+                border = if (isLyricsVisible) null else borderStroke,
+                modifier = Modifier.height(pillHeight),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(
+                        imageVector = MetrolistIcons.Outlined.Lyrics,
+                        contentDescription = stringResource(Res.string.lyrics),
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = stringResource(Res.string.lyrics),
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+
+        // 4. Download Pill
+        item(key = "pill_download") {
+            Surface(
+                onClick = onDownloadClick,
+                shape = pillShape,
+                color = if (isDownloaded) activeContainerColor else containerColor,
+                contentColor = if (isDownloaded) activeContentColor else contentColor,
+                border = if (isDownloaded) null else borderStroke,
+                modifier = Modifier.height(pillHeight),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(
+                        imageVector = if (isDownloaded) MetrolistIcons.Outlined.OfflinePin else MetrolistIcons.Outlined.Download,
+                        contentDescription = stringResource(Res.string.action_download),
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = stringResource(Res.string.action_download),
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+
+        // 5. Share Pill
+        item(key = "pill_share") {
+            Surface(
+                onClick = onShareClick,
+                shape = pillShape,
+                color = containerColor,
+                contentColor = contentColor,
+                border = borderStroke,
+                modifier = Modifier.height(pillHeight),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(
+                        imageVector = MetrolistIcons.Outlined.Share,
+                        contentDescription = stringResource(Res.string.share),
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = stringResource(Res.string.share),
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+
+        // 6. Speed / Pitch & More Options Pill (overflows to the right, revealed by horizontal scroll)
+        item(key = "pill_speed_pitch") {
+            Surface(
+                onClick = onMoreClick,
+                shape = pillShape,
+                color = containerColor,
+                contentColor = contentColor,
+                border = borderStroke,
+                modifier = Modifier.height(pillHeight),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(
+                        imageVector = MetrolistIcons.Outlined.Tune,
+                        contentDescription = stringResource(Res.string.more_options),
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = "1.0x",
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+    }
+}

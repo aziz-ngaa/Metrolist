@@ -517,6 +517,8 @@ fun PlayerScreen(
     SideEffect { onLyricsVisibleChange(uiState.isLyricsVisible) }
 
     val platform = LocalPlayerPlatform.current
+    val downloadedSongIds = platform.downloadedSongIds()
+    val downloadSongs = platform.rememberSongDownloader()
     val playerConnection = LocalPlayerSession.current
     val isReconnecting by playerConnection?.isReconnecting?.collectWhilePlayerActive(isPlayerContentVisible && isScreenVisible)
         ?: remember { mutableStateOf(false) }
@@ -1711,6 +1713,25 @@ fun PlayerScreen(
                                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                                                         verticalAlignment = Alignment.CenterVertically,
                                                     ) {
+                                                        FilledIconButton(
+                                                            onClick = {
+                                                                hapticManager.perform(HapticEvent.PRESS)
+                                                                showPlayerMenu = true
+                                                            },
+                                                            shapes = IconButtonDefaults.shapes(shape = CircleShape),
+                                                            colors =
+                                                                IconButtonDefaults.filledIconButtonColors(
+                                                                    containerColor = Color.Transparent,
+                                                                    contentColor = textBackgroundColor,
+                                                                ),
+                                                            modifier = Modifier.size(36.dp).navigationPopupSource(),
+                                                        ) {
+                                                            Icon(
+                                                                imageVector = MetrolistIcons.Default.MoreVert,
+                                                                contentDescription = stringResource(Res.string.more_options),
+                                                                modifier = Modifier.size(22.dp),
+                                                            )
+                                                        }
                                                         if (!isTv && !isListenTogetherGuest && platform.supportsCasting &&
                                                             Settings.shared.isPlayerCastButtonVisible
                                                         ) {
@@ -2133,81 +2154,30 @@ fun PlayerScreen(
                                         }
                                     }
 
-                                    Spacer(modifier = Modifier.width(12.dp))
-
-                                    AnimatedVisibility(
-                                        visible = !canvasMinimalUi,
-                                        enter =
-                                            expandHorizontally(animationSpec = canvasSpatialSpec) +
-                                                fadeIn(animationSpec = canvasEffectsSpec),
-                                        exit =
-                                            shrinkHorizontally(animationSpec = canvasSpatialSpec) +
-                                                fadeOut(animationSpec = canvasEffectsSpec),
-                                    ) {
-                                        if (playerType == PlayerType.CLASSIC) {
-                                            VintageClassicActionButtons(
-                                                isLyricsVisible = uiState.isLyricsVisible,
-                                                isLyricsExpanded = uiState.isLyricsExpanded,
-                                                shareDescription = stringResource(Res.string.share),
-                                                expandDescription = stringResource(Res.string.expand),
-                                                collapseDescription = stringResource(Res.string.collapse),
-                                                moreDescription = stringResource(Res.string.more_options),
-                                                moreLyricsDescription = stringResource(Res.string.more_lyrics_options),
-                                                onToggleLyricsExpanded = {
-                                                    Logger.d(
-                                                        "Haptics",
-                                                        "Trigger PlayerScreen lyrics expand click expanded=${!uiState.isLyricsExpanded}",
-                                                    )
-                                                    hapticManager.perform(HapticEvent.PRESS)
-                                                    viewModel.setLyricsExpanded(!uiState.isLyricsExpanded)
-                                                },
-                                                onShowLyricsMenu = {
-                                                    hapticManager.perform(HapticEvent.PRESS)
-                                                    showLyricsMenu = true
-                                                },
-                                                onShareClick = {
-                                                    Logger.d("Haptics", "Trigger PlayerScreen share click")
-                                                    hapticManager.perform(HapticEvent.PRESS)
-                                                    shareDisplayedSong()
-                                                },
-                                                onShowPlayerMenu = {
-                                                    hapticManager.perform(HapticEvent.PRESS)
-                                                    showPlayerMenu = true
-                                                },
-                                                buttonColor = textBackgroundColor,
-                                                onButtonColor = vintageOnButtonColor(textBackgroundColor),
-                                            )
-                                        } else {
-                                            PlayerActionRow(
-                                                isLyricsVisible = uiState.isLyricsVisible,
-                                                isLyricsExpanded = uiState.isLyricsExpanded,
-                                                onToggleLyricsExpanded = {
-                                                    Logger.d(
-                                                        "Haptics",
-                                                        "Trigger PlayerScreen lyrics expand click expanded=${!uiState.isLyricsExpanded}",
-                                                    )
-                                                    hapticManager.perform(HapticEvent.PRESS)
-                                                    viewModel.setLyricsExpanded(!uiState.isLyricsExpanded)
-                                                },
-                                                onShowLyricsMenu = { showLyricsMenu = true },
-                                                isLiked = isLiked,
-                                                onLikeClick = {
-                                                    Logger.d("Haptics", "Trigger PlayerScreen like click liked=$isLiked")
-                                                    hapticManager.toggle(!isLiked)
-                                                    toggleDisplayedLike()
-                                                },
-                                                onShareClick = {
-                                                    Logger.d("Haptics", "Trigger PlayerScreen share click")
-                                                    hapticManager.perform(HapticEvent.PRESS)
-                                                    shareDisplayedSong()
-                                                },
-                                                onAltShareClick = {
-                                                    Logger.d("Haptics", "Trigger PlayerScreen alt share click")
-                                                    hapticManager.perform(HapticEvent.PRESS)
-                                                    copyDisplayedSongLink()
-                                                },
-                                            )
-                                        }
+                                    if (uiState.isLyricsVisible) {
+                                        Spacer(modifier = Modifier.width(12.dp))
+                                        PlayerActionRow(
+                                            isLyricsVisible = true,
+                                            isLyricsExpanded = uiState.isLyricsExpanded,
+                                            onToggleLyricsExpanded = {
+                                                hapticManager.perform(HapticEvent.PRESS)
+                                                viewModel.setLyricsExpanded(!uiState.isLyricsExpanded)
+                                            },
+                                            onShowLyricsMenu = { showLyricsMenu = true },
+                                            isLiked = isLiked,
+                                            onLikeClick = {
+                                                hapticManager.toggle(!isLiked)
+                                                toggleDisplayedLike()
+                                            },
+                                            onShareClick = {
+                                                hapticManager.perform(HapticEvent.PRESS)
+                                                shareDisplayedSong()
+                                            },
+                                            onAltShareClick = {
+                                                hapticManager.perform(HapticEvent.PRESS)
+                                                copyDisplayedSongLink()
+                                            },
+                                        )
                                     }
                                 }
 
@@ -2217,7 +2187,43 @@ fun PlayerScreen(
                                     exit = canvasControlsExit,
                                 ) {
                                     Column {
-                                        Spacer(modifier = Modifier.height(12.dp))
+                                        Spacer(modifier = Modifier.height(14.dp))
+                                        val activeQueueSong =
+                                            uiState.queueEntryKeys.getOrNull(uiState.currentQueueIndex)?.let { key ->
+                                                viewModel.getQueueSong(key)
+                                            }
+                                        val isCurrentDownloaded = currentSong?.id != null && currentSong.id in downloadedSongIds
+                                        YtMusicActionPillBar(
+                                            isLiked = isLiked,
+                                            onLikeClick = {
+                                                hapticManager.toggle(!isLiked)
+                                                toggleDisplayedLike()
+                                            },
+                                            onStartMixClick = {
+                                                hapticManager.perform(HapticEvent.PRESS)
+                                                activeQueueSong?.let { viewModel.startRadio(it) }
+                                            },
+                                            isLyricsVisible = uiState.isLyricsVisible,
+                                            onLyricsClick = {
+                                                hapticManager.toggle(!uiState.isLyricsVisible)
+                                                viewModel.setLyricsVisible(!uiState.isLyricsVisible)
+                                            },
+                                            isDownloaded = isCurrentDownloaded,
+                                            onDownloadClick = {
+                                                hapticManager.perform(HapticEvent.PRESS)
+                                                activeQueueSong?.let { downloadSongs(listOf(it)) }
+                                            },
+                                            onShareClick = {
+                                                hapticManager.perform(HapticEvent.PRESS)
+                                                shareDisplayedSong()
+                                            },
+                                            onMoreClick = {
+                                                hapticManager.perform(HapticEvent.PRESS)
+                                                showPlayerMenu = true
+                                            },
+                                            isListenTogetherGuest = isListenTogetherGuest,
+                                        )
+                                        Spacer(modifier = Modifier.height(14.dp))
                                         PlayerProgressSlider(
                                             viewModel = viewModel,
                                             duration = duration,
