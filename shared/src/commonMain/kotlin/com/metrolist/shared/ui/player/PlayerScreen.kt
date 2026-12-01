@@ -655,7 +655,7 @@ fun PlayerScreen(
     LaunchedEffect(
         playerThumbnailStyle,
         Settings.shared.enableAnimatedCovers,
-        Settings.shared.isCanvasEnabled,
+        false,
         Settings.shared.canvasEnabledSources,
         Settings.shared.canvasContentOrder,
         Settings.shared.youtubeCanvasMode,
@@ -669,16 +669,16 @@ fun PlayerScreen(
             platform,
             canvasLayers.failed,
             artworkAllowedOnNetwork,
-            Settings.shared.isCanvasEnabled,
+            false,
             Settings.shared.enableAnimatedCovers,
             Settings.shared.canvasContentOrder,
             Settings.shared.canvasEnabledSources,
             Settings.shared.musicVideoPlaybackEnabled,
             Settings.shared.animatedCoverResolution,
             prefersTallCover,
-        ) { if (artworkAllowedOnNetwork) canvasLayers.select(currentSong, platform, preferTall = prefersTallCover) else null }
+        ) { null }
     val canRenderCanvasThumbnail =
-        Settings.shared.isCanvasEnabled && currentCanvasLayer != null && currentCanvasLayer.source != CanvasContentSource.APPLE_MUSIC
+        false && currentCanvasLayer != null && currentCanvasLayer.source != CanvasContentSource.APPLE_MUSIC
     val isArtworkCover = currentCanvasLayer?.source == CanvasContentSource.APPLE_MUSIC
     val renderAnimatedCover = artworkAllowedOnNetwork && canvasLayers.shouldRender(currentCanvasLayer, playerContentState)
     val artworkOverlayContent by rememberUpdatedState<@Composable (Modifier) -> Unit> { artworkModifier ->
@@ -867,8 +867,8 @@ fun PlayerScreen(
                     snap()
                 } else {
                     spring(
-                        stiffness = Spring.StiffnessMediumLow,
-                        dampingRatio = Spring.DampingRatioNoBouncy,
+                        stiffness = 460f,
+                        dampingRatio = 0.92f,
                     )
                 }
             }
