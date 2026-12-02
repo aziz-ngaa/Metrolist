@@ -69,7 +69,7 @@ import org.jetbrains.compose.resources.stringResource
 fun vintageOnButtonColor(buttonColor: Color): Color = if (buttonColor.luminance() > 0.5f) Color.Black else Color.White
 
 data class VintageClassicControlsText(
-    val repeat: String,
+    val shuffle: String,
     val previous: String,
     val play: String,
     val pause: String,
@@ -84,9 +84,9 @@ fun VintageClassicControls(
     text: VintageClassicControlsText,
     isPlaying: Boolean,
     isLoading: Boolean,
-    repeatMode: Int,
+    isShuffleOn: Boolean,
     isLiked: Boolean,
-    onToggleRepeat: () -> Unit,
+    onToggleShuffle: () -> Unit,
     onSkipPrevious: (() -> Unit)?,
     onTogglePlay: () -> Unit,
     onSkipNext: (() -> Unit)?,
@@ -117,14 +117,14 @@ fun VintageClassicControls(
     ) {
         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
             IconButton(
-                onClick = onToggleRepeat,
+                onClick = onToggleShuffle,
                 colors = iconColors,
-                modifier = Modifier.size(48.dp).tvFocusHighlight(CircleShape).alpha(if (repeatMode == 0) 0.5f else 1f),
+                modifier = Modifier.size(48.dp).tvFocusHighlight(CircleShape).alpha(if (isShuffleOn) 1f else 0.5f),
                 shapes = IconButtonDefaults.shapes(),
             ) {
                 Icon(
-                    imageVector = if (repeatMode == 1) MetrolistIcons.Rounded.RepeatOne else MetrolistIcons.Rounded.Repeat,
-                    contentDescription = text.repeat,
+                    imageVector = MetrolistIcons.Rounded.Shuffle,
+                    contentDescription = text.shuffle,
                     modifier = Modifier.size(24.dp),
                 )
             }
@@ -320,13 +320,10 @@ private val VintageBottomBarIconSize = 20.dp
 @Composable
 fun VintageClassicBottomBar(
     queueText: String,
-    sleepTimerText: String,
+    startRadioText: String,
     lyricsText: String,
-    sleepTimerRemaining: String?,
-    isSleepTimerEnabled: Boolean,
     onQueueClick: () -> Unit,
-    onSleepTimerClick: (() -> Unit)?,
-    sleepTimerDescription: String,
+    onStartRadioClick: (() -> Unit)?,
     onLyricsClick: () -> Unit,
     contentColor: Color,
     modifier: Modifier = Modifier,
@@ -336,11 +333,9 @@ fun VintageClassicBottomBar(
     val textStyle = MaterialTheme.typography.labelLarge
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val sleepTimerActive = isSleepTimerEnabled && sleepTimerRemaining != null
-    val sleepLabel = if (sleepTimerActive) sleepTimerRemaining.orEmpty() else sleepTimerText
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val labels = listOfNotNull(queueText, sleepLabel.takeIf { onSleepTimerClick != null }, lyricsText)
+        val labels = listOfNotNull(queueText, startRadioText.takeIf { onStartRadioClick != null }, lyricsText)
         val textWidths =
             remember(labels, textStyle, density, textMeasurer) {
                 labels.map { label ->
@@ -387,15 +382,15 @@ fun VintageClassicBottomBar(
                 contentColor = contentColor,
                 onClick = onQueueClick,
             )
-            if (onSleepTimerClick != null) {
+            if (onStartRadioClick != null) {
                 VintageBottomBarItem(
-                    icon = MetrolistIcons.Default.Bedtime,
-                    label = sleepLabel,
-                    showLabel = spec.showLabels || sleepTimerActive,
+                    icon = MetrolistIcons.Outlined.Sensors,
+                    label = startRadioText,
+                    showLabel = spec.showLabels,
                     spec = spec,
                     contentColor = contentColor,
-                    onClick = onSleepTimerClick,
-                    modifier = Modifier.weight(1f, fill = false).semantics { contentDescription = sleepTimerDescription },
+                    onClick = onStartRadioClick,
+                    modifier = Modifier.weight(1f, fill = false),
                 )
             }
             VintageBottomBarItem(
