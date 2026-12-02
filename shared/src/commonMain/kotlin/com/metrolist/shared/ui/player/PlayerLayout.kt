@@ -974,20 +974,18 @@ internal fun LandscapePlayerContent(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 if (isClassic) {
+                    val activeQueueSong =
+                        uiState.queueEntryKeys.getOrNull(uiState.currentQueueIndex)?.let { key ->
+                            viewModel.getQueueSong(key)
+                        }
                     VintageClassicBottomBar(
                         queueText = stringResource(Res.string.queue),
-                        sleepTimerText = stringResource(Res.string.sleep_timer),
-                        sleepTimerRemaining =
-                            sleepTimerState.remainingMs
-                                ?.takeIf { sleepTimerState.isActive }
-                                ?.let(::formatSleepTimerRemaining),
-                        isSleepTimerEnabled = sleepTimerState.isActive,
-                        sleepTimerDescription = sleepTimerContentDescription(sleepTimerState),
-                        onSleepTimerClick =
-                            if (!isListenTogetherGuest) {
+                        startRadioText = stringResource(Res.string.start_radio),
+                        onStartRadioClick =
+                            if (!isListenTogetherGuest && activeQueueSong != null) {
                                 {
                                     hapticManager.perform(HapticEvent.PRESS)
-                                    onShowSleepTimer()
+                                    viewModel.startRadio(activeQueueSong)
                                 }
                             } else {
                                 null
@@ -1481,7 +1479,7 @@ internal fun LandscapePlayerContent(
                                                 playPauseFocusRequester = playPauseFocusRequester,
                                                 text =
                                                     VintageClassicControlsText(
-                                                        repeat = stringResource(Res.string.repeat),
+                                                        shuffle = stringResource(Res.string.shuffle),
                                                         previous = stringResource(Res.string.previous),
                                                         play = stringResource(Res.string.play),
                                                         pause = stringResource(Res.string.pause),
@@ -1492,11 +1490,11 @@ internal fun LandscapePlayerContent(
                                                 isPlaying = isPlaying,
                                                 isLoading = isPlaybackLoading && LocalPlayerContentActive.current,
                                                 showLoadingIndicator = !(showTopVideoSwitch && isVideoModeResolving),
-                                                repeatMode = repeatMode,
+                                                isShuffleOn = isShuffleOn,
                                                 isLiked = isLiked,
-                                                onToggleRepeat = {
-                                                    hapticManager.perform(HapticEvent.PRESS)
-                                                    viewModel.toggleRepeat()
+                                                onToggleShuffle = {
+                                                    hapticManager.toggle(!isShuffleOn)
+                                                    viewModel.toggleShuffle()
                                                 },
                                                 onSkipPrevious = {
                                                     Logger.d("Haptics", "Trigger PlayerScreen previous click")
@@ -2100,11 +2098,9 @@ internal fun vintagePlayerControlsText() =
 
 @Composable
 internal fun YtMusicActionPillBar(
-    isLiked: Boolean,
-    onLikeClick: () -> Unit,
-    onStartMixClick: () -> Unit,
-    isLyricsVisible: Boolean,
-    onLyricsClick: () -> Unit,
+    isSleepTimerActive: Boolean,
+    sleepTimerRemaining: String?,
+    onSleepTimerClick: () -> Unit,
     isDownloaded: Boolean,
     onDownloadClick: () -> Unit,
     onShareClick: () -> Unit,
@@ -2119,6 +2115,8 @@ internal fun YtMusicActionPillBar(
     val contentColor = Color.White
     val activeContentColor = Color(0xFF0F0F0F)
     val borderStroke = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f))
+    val sleepActive = isSleepTimerActive && sleepTimerRemaining != null
+    val sleepText = if (sleepActive) sleepTimerRemaining.orEmpty() else stringResource(Res.string.sleep_timer)
 
     LazyRow(
         modifier = modifier.fillMaxWidth(),
@@ -2126,45 +2124,15 @@ internal fun YtMusicActionPillBar(
         verticalAlignment = Alignment.CenterVertically,
         contentPadding = PaddingValues(horizontal = 2.dp),
     ) {
-        // 1. Heart Favorite / Like Pill (replaces Thumbs Up / Thumbs Down)
-        item(key = "pill_like") {
-            Surface(
-                onClick = onLikeClick,
-                shape = pillShape,
-                color = if (isLiked) activeContainerColor else containerColor,
-                contentColor = if (isLiked) activeContentColor else contentColor,
-                border = if (isLiked) null else borderStroke,
-                modifier = Modifier.height(pillHeight),
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Icon(
-                        imageVector = if (isLiked) MetrolistIcons.Filled.Favorite else MetrolistIcons.Outlined.FavoriteBorder,
-                        contentDescription = stringResource(if (isLiked) Res.string.unlike else Res.string.action_like),
-                        modifier = Modifier.size(18.dp),
-                        tint = if (isLiked) Color(0xFFFF0033) else contentColor,
-                    )
-                    Text(
-                        text = stringResource(if (isLiked) Res.string.unlike else Res.string.action_like),
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                        maxLines = 1,
-                    )
-                }
-            }
-        }
-
-        // 2. Start Mix Pill (starts radio mix from current song)
+        // 1. Sleep Timer Pill (swapped with Start radio)
         if (!isListenTogetherGuest) {
-            item(key = "pill_mix") {
+            item(key = "pill_sleep_timer") {
                 Surface(
-                    onClick = onStartMixClick,
+                    onClick = onSleepTimerClick,
                     shape = pillShape,
-                    color = containerColor,
-                    contentColor = contentColor,
-                    border = borderStroke,
+                    color = if (sleepActive) activeContainerColor else containerColor,
+                    contentColor = if (sleepActive) activeContentColor else contentColor,
+                    border = if (sleepActive) null else borderStroke,
                     modifier = Modifier.height(pillHeight),
                 ) {
                     Row(
@@ -2173,12 +2141,12 @@ internal fun YtMusicActionPillBar(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Icon(
-                            imageVector = MetrolistIcons.Outlined.Sensors,
-                            contentDescription = stringResource(Res.string.start_radio),
+                            imageVector = MetrolistIcons.Default.Bedtime,
+                            contentDescription = stringResource(Res.string.sleep_timer),
                             modifier = Modifier.size(18.dp),
                         )
                         Text(
-                            text = stringResource(Res.string.start_radio),
+                            text = sleepText,
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                             maxLines = 1,
                         )
@@ -2186,36 +2154,6 @@ internal fun YtMusicActionPillBar(
                 }
             }
         }
-
-        // 3. Lyrics Pill
-        item(key = "pill_lyrics") {
-            Surface(
-                onClick = onLyricsClick,
-                shape = pillShape,
-                color = if (isLyricsVisible) activeContainerColor else containerColor,
-                contentColor = if (isLyricsVisible) activeContentColor else contentColor,
-                border = if (isLyricsVisible) null else borderStroke,
-                modifier = Modifier.height(pillHeight),
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Icon(
-                        imageVector = MetrolistIcons.Outlined.Lyrics,
-                        contentDescription = stringResource(Res.string.lyrics),
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Text(
-                        text = stringResource(Res.string.lyrics),
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                        maxLines = 1,
-                    )
-                }
-            }
-        }
-
         // 4. Download Pill
         item(key = "pill_download") {
             Surface(

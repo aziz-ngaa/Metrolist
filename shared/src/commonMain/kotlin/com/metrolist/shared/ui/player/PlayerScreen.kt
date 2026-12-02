@@ -162,6 +162,7 @@ import com.metrolist.shared.generated.resources.album_art
 import com.metrolist.shared.generated.resources.cast
 import com.metrolist.shared.generated.resources.collapse
 import com.metrolist.shared.generated.resources.expand
+import com.metrolist.shared.generated.resources.listen_together
 import com.metrolist.shared.generated.resources.lyrics
 import com.metrolist.shared.generated.resources.menu_seek_backward
 import com.metrolist.shared.generated.resources.menu_seek_forward
@@ -178,7 +179,9 @@ import com.metrolist.shared.generated.resources.repeat
 import com.metrolist.shared.generated.resources.seek_feedback_description
 import com.metrolist.shared.generated.resources.seek_feedback_seconds
 import com.metrolist.shared.generated.resources.share
+import com.metrolist.shared.generated.resources.shuffle
 import com.metrolist.shared.generated.resources.sleep_timer
+import com.metrolist.shared.generated.resources.start_radio
 import com.metrolist.shared.generated.resources.small_album_art
 import com.metrolist.shared.generated.resources.song
 import com.metrolist.shared.generated.resources.switch_to_audio
@@ -1714,6 +1717,27 @@ fun PlayerScreen(
                                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                                                         verticalAlignment = Alignment.CenterVertically,
                                                     ) {
+                                                        if (Settings.shared.listenTogetherEnabled) {
+                                                            FilledIconButton(
+                                                                onClick = {
+                                                                    hapticManager.perform(HapticEvent.PRESS)
+                                                                    onNavigateToListenTogether()
+                                                                },
+                                                                shapes = IconButtonDefaults.shapes(shape = CircleShape),
+                                                                colors =
+                                                                    IconButtonDefaults.filledIconButtonColors(
+                                                                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                                                                        contentColor = textBackgroundColor,
+                                                                    ),
+                                                                modifier = Modifier.size(36.dp).playerControlBlend(),
+                                                            ) {
+                                                                Icon(
+                                                                    imageVector = MetrolistIcons.Outlined.Group,
+                                                                    contentDescription = stringResource(Res.string.listen_together),
+                                                                    modifier = Modifier.size(20.dp),
+                                                                )
+                                                            }
+                                                        }
                                                         FilledIconButton(
                                                             onClick = {
                                                                 hapticManager.perform(HapticEvent.PRESS)
@@ -1732,44 +1756,6 @@ fun PlayerScreen(
                                                                 contentDescription = stringResource(Res.string.more_options),
                                                                 modifier = Modifier.size(22.dp),
                                                             )
-                                                        }
-                                                        if (!isTv && !isListenTogetherGuest && platform.supportsCasting &&
-                                                            Settings.shared.isPlayerCastButtonVisible
-                                                        ) {
-                                                            FilledIconButton(
-                                                                onClick = {
-                                                                    hapticManager.perform(HapticEvent.PRESS)
-                                                                    openCastDialog()
-                                                                },
-                                                                shapes = IconButtonDefaults.shapes(shape = CircleShape),
-                                                                colors =
-                                                                    IconButtonDefaults.filledIconButtonColors(
-                                                                        containerColor =
-                                                                            if (castState.isConnected) {
-                                                                                MaterialTheme.colorScheme.primary
-                                                                            } else {
-                                                                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                                                                            },
-                                                                        contentColor =
-                                                                            if (castState.isConnected) {
-                                                                                MaterialTheme.colorScheme.onPrimary
-                                                                            } else {
-                                                                                MaterialTheme.colorScheme.onSurfaceVariant
-                                                                            },
-                                                                    ),
-                                                                modifier = Modifier.size(36.dp).playerControlBlend(),
-                                                            ) {
-                                                                Icon(
-                                                                    imageVector =
-                                                                        if (castState.isConnected) {
-                                                                            MetrolistIcons.Filled.Cast
-                                                                        } else {
-                                                                            MetrolistIcons.Outlined.Cast
-                                                                        },
-                                                                    contentDescription = stringResource(Res.string.cast),
-                                                                    modifier = Modifier.size(20.dp),
-                                                                )
-                                                            }
                                                         }
                                                     }
                                                 }
@@ -2195,19 +2181,14 @@ fun PlayerScreen(
                                             }
                                         val isCurrentDownloaded = currentSong?.id != null && currentSong.id in downloadedSongIds
                                         YtMusicActionPillBar(
-                                            isLiked = isLiked,
-                                            onLikeClick = {
-                                                hapticManager.toggle(!isLiked)
-                                                toggleDisplayedLike()
-                                            },
-                                            onStartMixClick = {
+                                            isSleepTimerActive = sleepTimerState.isActive,
+                                            sleepTimerRemaining =
+                                                sleepTimerState.remainingMs
+                                                    ?.takeIf { sleepTimerState.isActive }
+                                                    ?.let(::formatSleepTimerRemaining),
+                                            onSleepTimerClick = {
                                                 hapticManager.perform(HapticEvent.PRESS)
-                                                activeQueueSong?.let { viewModel.startRadio(it) }
-                                            },
-                                            isLyricsVisible = uiState.isLyricsVisible,
-                                            onLyricsClick = {
-                                                hapticManager.toggle(!uiState.isLyricsVisible)
-                                                viewModel.setLyricsVisible(!uiState.isLyricsVisible)
+                                                showSleepTimerDialog = true
                                             },
                                             isDownloaded = isCurrentDownloaded,
                                             onDownloadClick = {
@@ -2257,7 +2238,7 @@ fun PlayerScreen(
                                                         playPauseFocusRequester = playPauseFocusRequester,
                                                         text =
                                                             VintageClassicControlsText(
-                                                                repeat = stringResource(Res.string.repeat),
+                                                                shuffle = stringResource(Res.string.shuffle),
                                                                 previous = stringResource(Res.string.previous),
                                                                 play = stringResource(Res.string.play),
                                                                 pause = stringResource(Res.string.pause),
@@ -2268,11 +2249,11 @@ fun PlayerScreen(
                                                         isPlaying = isPlaying,
                                                         isLoading = isPlaybackLoading && contentActive,
                                                         showLoadingIndicator = !hasVisibleVideoTransitionIndicator,
-                                                        repeatMode = repeatMode,
+                                                        isShuffleOn = isShuffleOn,
                                                         isLiked = isLiked,
-                                                        onToggleRepeat = {
-                                                            hapticManager.perform(HapticEvent.PRESS)
-                                                            viewModel.toggleRepeat()
+                                                        onToggleShuffle = {
+                                                            hapticManager.toggle(!isShuffleOn)
+                                                            viewModel.toggleShuffle()
                                                         },
                                                         onSkipPrevious = {
                                                             Logger.d("Haptics", "Trigger PlayerScreen previous click")
@@ -2434,20 +2415,18 @@ fun PlayerScreen(
                                 },
                                 collapsedContent = {
                                     if (playerType == PlayerType.CLASSIC) {
+                                        val activeQueueSong =
+                                            uiState.queueEntryKeys.getOrNull(uiState.currentQueueIndex)?.let { key ->
+                                                viewModel.getQueueSong(key)
+                                            }
                                         VintageClassicBottomBar(
                                             queueText = stringResource(Res.string.queue),
-                                            sleepTimerText = stringResource(Res.string.sleep_timer),
-                                            sleepTimerRemaining =
-                                                sleepTimerState.remainingMs
-                                                    ?.takeIf { sleepTimerState.isActive }
-                                                    ?.let(::formatSleepTimerRemaining),
-                                            isSleepTimerEnabled = sleepTimerState.isActive,
-                                            sleepTimerDescription = sleepTimerContentDescription(sleepTimerState),
-                                            onSleepTimerClick =
-                                                if (!isListenTogetherGuest) {
+                                            startRadioText = stringResource(Res.string.start_radio),
+                                            onStartRadioClick =
+                                                if (!isListenTogetherGuest && activeQueueSong != null) {
                                                     {
                                                         hapticManager.perform(HapticEvent.PRESS)
-                                                        showSleepTimerDialog = true
+                                                        viewModel.startRadio(activeQueueSong)
                                                     }
                                                 } else {
                                                     null
